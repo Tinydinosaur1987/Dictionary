@@ -99,7 +99,7 @@ def main():
     tk=defaultdict(int); out=[]
     def du(g):
         n=[x['vi'] for b in P.get(g,([],0))[0] for x in b['nghia'] if x['vi']]
-        return f'<div class="v"><i>Các nghĩa khác:</i> {E(" | ".join(n[:30]))}</div>' if len(n)>2 else ''
+        return '<div class="h"><b>Các nghĩa khác</b></div>'+''.join(f'<div class="o">{E(x)}</div>' for x in n[:30]) if len(n)>2 else ''
     def ve_goc(w):
         """muc tu dong thoi la dang chia cua tu khac: dan kem nghia tu goc"""
         gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc),key=lambda g:-diem(g))[:2]
@@ -124,7 +124,7 @@ def main():
             h.append(f'<div>→ <b>{E(g)}</b>: {E(" · ".join(n[:4]))}</div>' if n else f'<div>→ {E(g)}</div>'); than=[]
         if than:
             if w not in xem: h+=ve_goc(w)
-            if ms or ss or theo.get(w): h.append('<div class="h">— Đầy đủ —</div>')
+            if ms or ss or theo.get(w): h.append('<div class="h"><b>Đầy đủ</b></div>')
             for b in than:
                 if b['pos']: h.append(f'<div class="p"><b>{E(pos_ngan(b["pos"]))}</b></div>')
                 for i,x in enumerate(b['nghia'],1):
@@ -140,7 +140,7 @@ def main():
             for lv in sorted(gop,key=lambda a:(UU_TIEN.index(a) if a in UU_TIEN else 9, a=='kỹ thuật')):
                 ns=[x for x in dict.fromkeys(gop[lv]) if x not in thay]; thay|=set(ns)
                 if ns: ds.append(f'<i>{E(TEN.get(lv,lv))}</i>: {E("; ".join(ns))}')
-            if ds: h.append('<div class="k"><b>Chuyên ngành</b> '+' | '.join(ds)+'</div>')
+            if ds: h.append('<div class="h"><b>Chuyên ngành</b></div>'+''.join(f'<div class="o">{x}</div>' for x in ds))
         if len(h)<2: tk['rong']+=1; continue
         f=[x for e in ms for x in e.get('inflections',[])+e.get('variants',[])]+B.get(w,[])+[x for s in ss for x in s['bt']]
         if ' ' in w: f+=chia(w,ss,ms)
@@ -162,18 +162,39 @@ def main():
         out.append(('nguontudien',[],'<div><b>Nguồn dữ liệu</b></div><div>Từ điển Anh–Việt OVDP (bản catusf/tudien); Từ điển Anh–Việt thichhoc.com (thichhoc-dict), CC BY-SA 4.0, github.com/thichhoc-org/thichhoc-dict, gốc: WordNet 3.1 (Princeton), CMUdict (CMU), Wiktionary. Đã chỉnh sửa dữ liệu. Từ bổ sung: bo_sung.tsv.</div>'))
     ghi(ra,out); tk['muc_tu']=len(out); print(json.dumps(tk,ensure_ascii=False))
 POS_M={'n':'n.','v':'v.','adj':'adj.','adv':'adv.','prep':'prep.','conj':'conj.','pron':'pron.','det':'det.','intj':'intj.','abbr':'abbr.','phr':'phr.'}
-CSS='.w{font-size:1.15em}.h{color:#555;margin-top:.4em}.p{margin-top:.3em}.v{margin-left:1.2em;color:#333}.c{margin-top:.15em}.k{margin-top:.3em}'
+# Khung tra tu cua Kindle bo qua CSS, chi nhan the <font>, <b>, <i>: dat co chu va font truc tiep.
+CO_CHU=int(os.environ.get('CO_CHU','1'))      # 0 = mac dinh cua may, 1 = to hon mot chut, 2 = to hon nua
+FONT=os.environ.get('FONT','Bookerly')        # may nao khong ho tro se dung font he thong
+TEN_TD=os.environ.get('TEN_TD','dic_engviet_truongdn')   # ten hien tren Kindle (khong lay theo ten file)
+XAM='#666666'; SO='#444444'                  # mau vi du / mau chu so, dau muc
+NB='\u00a0'
+def trinh_bay(b):
+    """Moi dong tu mang co chu, font, mau: khung tra tu ve lai tu giua muc khi cuon nguoc, the bao ngoai se bi mat."""
+    ra=[]
+    for m in re.finditer(r'<div(?: class="(\w)")?>(.*?)</div>',b,re.S):
+        c,t=m[1] or '',m[2]; mau=''
+        if c=='s':   t=NB+re.sub(r'^(\d+\.) ',lambda x:f'<font color="{SO}"><b>{x[1]}</b></font> ',t)
+        elif c=='v': t=NB*2+'• '+t; mau=XAM
+        elif c=='o': t=NB+'• '+t
+        elif c=='c': t=NB+t
+        elif c in('h','k'): mau=SO
+        if '<b class="w">' in t:
+            x=re.match(r'<b class="w">(.*?)</b>(.*)$',t,re.S)
+            ra.append(f'<div><font size="+{min(CO_CHU+1,4)}" face="{FONT}" color="#333333"><b>{x[1]}</b></font>'+(f'<font size="+{CO_CHU}" color="{XAM}">{x[2]}</font>' if x[2] else '')+'</div>')
+        else:
+            ra.append(f'<div><font size="+{CO_CHU}" face="{FONT}"'+(f' color="{mau}"' if mau else '')+f'>{t}</font></div>')
+    return ''.join(ra)
 def ghi(ra,out):
     ten=[]
     for i in range(0,len(out),10000):
         n=f'tu-{i//10000:03d}.html'; ten.append(n)
         with open(f'{ra}/{n}','w',encoding='utf-8') as f:
-            f.write(f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns:idx="www.mobipocket.com" xmlns:mbp="www.mobipocket.com" xmlns="http://www.w3.org/1999/xhtml"><head><title>Từ điển Anh-Việt</title><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/><style type="text/css">{CSS}</style></head><body>\n')
+            f.write(f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns:idx="www.mobipocket.com" xmlns:mbp="www.mobipocket.com" xmlns="http://www.w3.org/1999/xhtml"><head><title>Từ điển Anh-Việt</title><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/></head><body>\n')
             for j,(w,bt,b) in enumerate(out[i:i+10000],i):
                 inf='<idx:infl>'+''.join(f'<idx:iform value="{E(x)}"/>' for x in bt)+'</idx:infl>' if bt else ''
-                f.write(f'<idx:entry name="default" scriptable="yes" spell="yes"><idx:short><a id="e{j}"></a><idx:orth value="{E(w)}">{inf}</idx:orth>{b}</idx:short></idx:entry><hr/>\n')
+                f.write(f'<idx:entry name="default" scriptable="yes" spell="yes"><idx:short><a id="e{j}"></a><idx:orth value="{E(w)}">{inf}</idx:orth>{trinh_bay(b)}</idx:short></idx:entry><hr/>\n')
             f.write('</body></html>')
     man=''.join(f'<item id="c{i}" href="{n}" media-type="application/xhtml+xml"/>' for i,n in enumerate(ten)); sp=''.join(f'<itemref idref="c{i}"/>' for i in range(len(ten)))
     open(f'{ra}/tudien.opf','w',encoding='utf-8').write(f'''<?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf"><dc:title>Từ điển Anh-Việt đầy đủ</dc:title><dc:creator>Tổng hợp cá nhân</dc:creator><dc:language>en</dc:language><dc:identifier id="uid">anh-viet-day-du-1</dc:identifier><dc:date>2026-12-20</dc:date><x-metadata><DictionaryInLanguage>en</DictionaryInLanguage><DictionaryOutLanguage>vi</DictionaryOutLanguage><DefaultLookupIndex>default</DefaultLookupIndex></x-metadata></metadata><manifest>{man}</manifest><spine>{sp}</spine></package>''')
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf"><dc:title>{E(TEN_TD)}</dc:title><dc:creator>Tổng hợp cá nhân</dc:creator><dc:language>en</dc:language><dc:identifier id="uid">{E(TEN_TD)}-2</dc:identifier><dc:date>2026-12-20</dc:date><x-metadata><DictionaryInLanguage>en</DictionaryInLanguage><DictionaryOutLanguage>vi</DictionaryOutLanguage><DefaultLookupIndex>default</DefaultLookupIndex></x-metadata></metadata><manifest>{man}</manifest><spine>{sp}</spine></package>''')
 if __name__=='__main__': main()

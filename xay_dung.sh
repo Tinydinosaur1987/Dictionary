@@ -7,5 +7,5 @@ if [ ! -s "$NGUON/ov/star_anhviet.tab" ]; then
   [ -d "$NGUON/tudien" ] || git -c gc.auto=0 clone --depth 1 --filter=blob:none --no-checkout https://github.com/catusf/tudien "$NGUON/tudien"
   for f in star_anhviet.tab TudienAnhVietBeta-Inflections.txt; do git -C "$NGUON/tudien" show HEAD:dict/$f > "$NGUON/ov/$f"; done
 fi
-rm -rf ra; python3 xay_dung.py ra
-kindling-cli build ra/tudien.opf -o TuDien_AnhViet_DayDu.mobi --no-embed-source
+export TEN_TD="${TEN_TD:-dic_engviet_truongdn}"; rm -rf ra; python3 xay_dung.py ra
+kindling-cli build ra/tudien.opf -o "$TEN_TD.mobi" --no-embed-source

@@ -10,13 +10,13 @@ Cần `git`, `python3` và Rust (`cargo`). Chạy trên Linux, macOS hoặc WSL:
 ./xay_dung.sh
 ```
 
-Lần đầu script tự tải dữ liệu nguồn và cài `kindling-mobi`. Kết quả là `TuDien_AnhViet_DayDu.mobi`.
+Lần đầu script tự tải dữ liệu nguồn và cài `kindling-mobi`. Kết quả là `dic_engviet_truongdn.mobi`.
 
 ## Cài vào Kindle
 
 1. Cắm USB, chép file `.mobi` vào `documents/dictionaries/`.
 2. Rút cáp an toàn. Khởi động lại máy nếu chưa thấy từ điển.
-3. Vào Settings → Language & Dictionaries → Dictionaries → English, chọn "Từ điển Anh-Việt đầy đủ".
+3. Vào Settings → Language & Dictionaries → Dictionaries → English, chọn "dic_engviet_truongdn".
 
 ## Thêm từ
 
@@ -24,6 +24,14 @@ Sửa một trong hai file rồi chạy lại `./xay_dung.sh`. Các cột cách 
 
 - `bo_sung.tsv`: từ mới, nghĩa mới, dạng rút gọn.
 - `cum_tu.tsv`: cụm từ như consist of, put up with. Động từ đầu cụm được tự chia.
+
+## Đổi cỡ chữ
+
+Mặc định chữ to hơn cỡ gốc của khung tra từ một bậc. Muốn to hơn nữa: `CO_CHU=2 ./xay_dung.sh`; về cỡ gốc: `CO_CHU=0 ./xay_dung.sh`.
+
+## Đổi tên từ điển
+
+Kindle hiện tên ghi bên trong file, không theo tên file. Muốn đổi: `TEN_TD="ten_moi" ./xay_dung.sh`.
 
 ## Các file
 
