@@ -103,7 +103,7 @@ def main():
     def ve_goc(w):
         """muc tu dong thoi la dang chia cua tu khac: dan kem nghia tu goc"""
         gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc),key=lambda g:-diem(g))[:2]
-        return [f'<div class="m">→ <i>dạng của</i> <b>{E(g)}</b>: {E(" · ".join(tom(g)[:6]))}</div>'+du(g) for g in gs if tom(g)]
+        return [f'<div class="m">→ <i>dạng của</i>\u00a0<b>{E(g)}</b>: {E(" · ".join(tom(g)[:6]))}</div>'+du(g) for g in gs if tom(g)]
     for w in tat:
         if chon and w not in chon: continue
         kh,cn=P.get(w,([],[])); ms=M.get(w,[]); ss=S.get(w,[])
@@ -155,6 +155,25 @@ def main():
             k=x.lower()
             if k not in muc and (k not in chu or diem(w)>diem(chu[k])): chu[k]=w
     out=[(w,[x for x in f if chu.get(x.lower())==w],b) for w,f,b in out]
+    # tu thong dung chua tra duoc (credentialed, archrivals...): doan tu goc theo duoi tu
+    try:
+        from wordfreq import top_n_list
+        co={x.lower() for x in muc}|set(chu)
+        goc_ok={x[0] for x in out}
+        them=defaultdict(list)
+        def doan(t):
+            c=[]
+            for d,r in (('ies','y'),('ied','y'),('ier','y'),('iest','y'),('ily','y'),('es',''),('s',''),('ed',''),('ed','e'),('ing',''),('ing','e'),('er',''),('er','e'),('est',''),('est','e'),('ly',''),('ness',''),('ment','')):
+                if t.endswith(d) and len(t)-len(d)>=3:
+                    g=t[:len(t)-len(d)]+r; c.append(g)
+                    if len(g)>3 and g[-1]==g[-2] and r=='': c.append(g[:-1])
+            return [g for g in c if g in goc_ok]
+        for t in top_n_list('en',150000):
+            if t in co or not re.fullmatch(r"[a-z][a-z'-]{3,}",t): continue
+            g=doan(t)
+            if g: them[g[0]].append(t); co.add(t)
+        out=[(w,f+them.get(w,[]),b) for w,f,b in out]; tk['doan_bien_the']=sum(map(len,them.values()))
+    except ImportError: pass
     if not chon:
         for k,(w,c) in cum.items():
             out.append((k,chia(k,[],[]),f'<div><b class="w">{E(k)}</b></div><div>{E("; ".join(c["nghia"]))}</div>'+vd_html(c.get('vd',[]))+f'<div class="k">→ xem {E(w)}</div>')); tk['cum_rieng']+=1
