@@ -201,6 +201,8 @@ def trinh_bay(b):
             x=re.match(r'<b class="w">(.*?)</b>(.*)$',t,re.S)
             ra.append(f'<div><font size="+{min(CO_CHU+1,4)}" face="{FONT}" color="#333333"><b>{x[1]}</b></font>'+(f'<font size="+{CO_CHU}" color="{XAM}">{x[2]}</font>' if x[2] else '')+'</div>')
         else:
+            # Kindle bo khoang trang dung rieng giua hai the: dua khoang thut le vao trong the ke tiep
+            t=re.sub(r'^(\u00a0+)((?:<[^>]+>)+)',r'\2\1',t)
             ra.append(f'<div><font size="+{CO_CHU}" face="{FONT}"'+(f' color="{mau}"' if mau else '')+f'>{t}</font></div>')
     return ''.join(ra)
 def ghi(ra,out):
