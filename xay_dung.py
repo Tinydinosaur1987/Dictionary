@@ -103,7 +103,7 @@ def main():
     def ve_goc(w):
         """muc tu dong thoi la dang chia cua tu khac: dan kem nghia tu goc"""
         gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc),key=lambda g:-diem(g))[:2]
-        return [f'<div class="m">→ <i>dạng của</i>\u00a0<b>{E(g)}</b>: {E(" · ".join(tom(g)[:6]))}</div>'+''.join(ds_cum(g))+du(g) for g in gs if tom(g)]
+        return [f'<div class="m">→ <i>dạng của </i><b>{E(g)}</b>: {E(" · ".join(tom(g)[:6]))}</div>'+''.join(ds_cum(g))+du(g) for g in gs if tom(g)]
     for w in tat:
         if chon and w not in chon: continue
         kh,cn=P.get(w,([],[])); ms=M.get(w,[]); ss=S.get(w,[])
