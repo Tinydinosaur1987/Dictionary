@@ -6,6 +6,8 @@ POS = {'danh từ':'n.','động từ':'v.','ngoại động từ':'v.t.','nội
  'phó từ':'adv.','giới từ':'prep.','liên từ':'conj.','đại từ':'pron.','thán từ':'intj.','mạo từ':'art.',
  'định ngữ':'det.','trợ động từ':'aux.'}
 LV={'xây dựng','toán & tin','điện tử & viễn thông','kỹ thuật','hóa học & vật liệu','y học','điện lạnh','cơ khí & công trình','kinh tế','điện','giao thông & vận tải','vật lý','ô tô','đo lường & điều khiển','môi trường','dệt may','thực phẩm'}
+QUAL=re.compile(r'^(\(|&|\+|;|số|pl\b|adv\b|adj\b|n\b|sở hữu|so sánh|quan hệ|phản thân|bất định|chỉ định|nghi vấn|ghép|không đổi|dùng như|như |cũng |gốc |cấp |vị ngữ)')
+VI=re.compile('[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]')
 MARK = re.compile(r'(?:(?<=\s)|^)(\*\s+|=(?=\S)|!(?=\S)|@(?=\S)|-\s+|-(?=[^\s\d]))')
 
 def phan_tich(txt):
@@ -48,6 +50,13 @@ def phan_tich(txt):
             if cho: c['en'] = ' / '.join(cho+[c['en']]); cho = []
             out.append(c)
         b['cum'] = out
+    # "* nội động từ giật mình kinh sợ" : nghia dau tien bi dinh vao dong tu loai -> tach ra
+    for b in khoi:
+        k=next((k for k in sorted(POS,key=len,reverse=True) if b['pos'].startswith(k+' ')),None)
+        if k:
+            r=b['pos'][len(k):].strip(' ,')
+            if VI.search(r) and not QUAL.match(r) and not re.search(r'/|từ|=|<|số nhiều|giống cái',r):
+                b['pos']=k; b['nghia'].insert(0,dict(vi=r,vd=[]))
     return [b for b in khoi if b['nghia'] or b['cum']], [(a,b) for a,b in cn if b and a in LV]
 
 def doc_ovdp(p):
