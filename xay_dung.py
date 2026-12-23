@@ -58,7 +58,7 @@ def main():
         for f in fs:
             if f not in chuan: goc[f].add(w)
     diem=lambda w: max([e.get('freq',0)+min(e.get('extra',{}).get('tag',0),300)/1000 for e in M.get(w,[])] or [0])
-    tom=lambda g: [x for e in M.get(g,[]) for x in e.get('senses_vi',[])] or [x['vi'] for b in P.get(g,([],0))[0] for x in b['nghia'] if x['vi']]
+    tom=lambda g: [x for s in S.get(g,[]) for x in s['nghia']] + [x for e in M.get(g,[]) for x in e.get('senses_vi',[])] or [x['vi'] for b in P.get(g,([],0))[0] for x in b['nghia'] if x['vi']]
     xem={}
     for w,t in O.items():
         m=STUB.match(re.sub(r'^@\S+\s+-\s+','',t))
