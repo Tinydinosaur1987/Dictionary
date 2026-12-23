@@ -97,13 +97,21 @@ def main():
         if b.endswith("one's mind"): return []
         return [f+' '+b for f in r if not f.endswith('er')]
     tk=defaultdict(int); out=[]
-    def du(g):
-        n=[x['vi'] for b in P.get(g,([],0))[0] for x in b['nghia'] if x['vi']]
+    def chi_dong_tu(w,g):
+        """w chi la dang chia cua DONG TU g (broke, took...), khong phai so nhieu cua danh tu"""
+        v=any(e['pos']=='v' and w in e.get('inflections',[]) for e in M.get(g,[]))
+        return v and not any(e['pos']!='v' and w in e.get('inflections',[]) for e in M.get(g,[]))
+    def tom_v(w,g):
+        if not chi_dong_tu(w,g): return tom(g)
+        return [x for s in S.get(g,[]) if 'v.' in s['pos'] for x in s['nghia']]+[x for e in M.get(g,[]) if e['pos']=='v' for x in e.get('senses_vi',[])] or tom(g)
+    def du(g,w=''):
+        dt=chi_dong_tu(w,g) and any('động từ' in b['pos'] for b in P.get(g,([],0))[0])
+        n=[x['vi'] for b in P.get(g,([],0))[0] if not dt or 'động từ' in b['pos'] for x in b['nghia'] if x['vi']]
         return '<div class="h"><b>Các nghĩa khác</b></div>'+''.join(f'<div class="o">{E(x)}</div>' for x in n[:30]) if len(n)>2 else ''
     def ve_goc(w):
         """muc tu dong thoi la dang chia cua tu khac: dan kem nghia tu goc"""
         gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc),key=lambda g:-diem(g))[:2]
-        return [f'<div class="m">→ <i>dạng của </i><b>{E(g)}</b>: {E(" · ".join(tom(g)[:6]))}</div>'+''.join(ds_cum(g))+du(g) for g in gs if tom(g)]
+        return [f'<div class="m">→ <i>dạng của </i><b>{E(g)}</b>: {E(" · ".join(tom_v(w,g)[:6]))}</div>'+''.join(ds_cum(g))+du(g,w) for g in gs if tom(g)]
     for w in tat:
         if chon and w not in chon: continue
         kh,cn=P.get(w,([],[])); ms=M.get(w,[]); ss=S.get(w,[])
