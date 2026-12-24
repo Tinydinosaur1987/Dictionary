@@ -108,10 +108,27 @@ def main():
         dt=chi_dong_tu(w,g) and any('động từ' in b['pos'] for b in P.get(g,([],0))[0])
         n=[x['vi'] for b in P.get(g,([],0))[0] if not dt or 'động từ' in b['pos'] for x in b['nghia'] if x['vi']]
         return '<div class="h"><b>Các nghĩa khác</b></div>'+''.join(f'<div class="o">{E(x)}</div>' for x in n[:30]) if len(n)>2 else ''
+    # tinh tu so sanh hon that su; cac tu -er khac (butcher, skewer...) chi tinh co giong
+    SS_HON=set("""balder better bigger blanker blinder blither bustier cleaner clearer closer commoner cooler crisper damper demurer dimmer drier dryer earlier elder fancier farther faster fewer finer firmer fitter flatter fresher frostier fuller further graver greater greener haler harsher healthier higher icier jollier kinkier knottier larger later leaner lighter littler longer lower madder more nearer nigher oftener older plumper quicker rainier ranker rasher rougher rounder safer securer sharper sheerer shyer sicker sleeker slicker slimmer slower smaller smoother sooner sounder sparer splashier sprucer steeper stranger tamer tangier tenderer thinner trimmer truer warmer wetter wider wilder worse younger""".split())
+    def gia_so_sanh(w,g):
+        ps={e['pos'] for e in M.get(g,[]) if w in e.get('inflections',[])}
+        return bool(ps) and ps<={'adj','adv'} and w.endswith('er') and w not in SS_HON and any(e['pos']=='n' for e in M.get(w,[]))
+    def nhan(w,g):
+        """ghi ro loai dang chia; khong chac thi chi ghi 'dang cua'"""
+        ps={e['pos'] for e in M.get(g,[]) if w in e.get('inflections',[])}
+        n='dạng của'
+        if g!='be' and ps:
+            if ps=={'v'}:
+                n='dạng V-ing của' if w.endswith('ing') else 'ngôi thứ ba số ít của' if w.endswith('s') else 'quá khứ/quá khứ phân từ của'
+            elif ps=={'n'}: n='số nhiều của'
+            elif ps=={'n','v'} and w.endswith('s'): n='số nhiều, hoặc ngôi thứ ba số ít của'
+            elif ps<={'adj','adv'}: n='so sánh nhất của' if w.endswith('st') else 'so sánh hơn của' if w.endswith(('er','rse')) or w in('more','less') else n
+        d='<b>v. </b>' if ps=={'v'} else ''
+        return f'{d}<i>{n} </i>'
     def ve_goc(w):
         """muc tu dong thoi la dang chia cua tu khac: dan kem nghia tu goc"""
-        gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc),key=lambda g:-diem(g))[:2]
-        return [f'<div class="m">→ <i>dạng của </i><b>{E(g)}</b>: {E(" · ".join(tom_v(w,g)[:6]))}</div>'+''.join(ds_cum(g))+du(g,w) for g in gs if tom(g)]
+        gs=sorted((g for g in goc.get(w,()) if g!=w and g not in goc and not gia_so_sanh(w,g)),key=lambda g:-diem(g))[:2]
+        return [f'<div class="m">→ {nhan(w,g)}<b>{E(g)}</b>: {E(" · ".join(tom_v(w,g)[:6]))}</div>'+''.join(ds_cum(g))+du(g,w) for g in gs if tom(g)]
     for w in tat:
         if chon and w not in chon: continue
         kh,cn=P.get(w,([],[])); ms=M.get(w,[]); ss=S.get(w,[])
