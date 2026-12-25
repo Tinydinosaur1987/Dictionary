@@ -42,6 +42,10 @@ def main():
     O=doc_ovdp(SRC+'/ov/star_anhviet.tab'); M=doc_moi(SRC+'/thichhoc-dict/dict-en-vi/data/entries/*.jsonl')
     B=doc_bien_the(SRC+'/ov/TudienAnhVietBeta-Inflections.txt'); S=doc_bo_sung(H+'/bo_sung.tsv')
     for w,v in doc_bo_sung(H+'/cum_tu.tsv').items(): S[w]+=v
+    # nghia sai trong du lieu goc: bo di (nghia dung nam trong bo_sung.tsv)
+    SAI={'pad':{'đi lệt bệt; đi nặng nề'}}
+    for w,x in SAI.items():
+        for e in M.get(w,[]): e['senses_vi']=[v for v in e.get('senses_vi',[]) if v not in x]
     ten=re.compile(r'^[A-Z][a-z]+(?: [A-Z][a-z.]*)+ \(')   # ten nguoi lan trong tu thuong
     for w in M:
         if w.islower():
