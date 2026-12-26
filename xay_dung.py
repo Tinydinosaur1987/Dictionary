@@ -25,6 +25,35 @@ def pos_ngan(p):
     for k in sorted(POS,key=len,reverse=True):
         if p.startswith(k): return POS[k]+(' '+p[len(k):].strip(' ,') if p[len(k):].strip(' ,') else '')
     return p
+def loai(p):
+    """tu loai trong du lieu OVDP -> n/v/adj/adv..., '' neu khong ro"""
+    p=re.sub(r'^\([^)]*\)\s*','',p)
+    for k,v in (('danh từ','n'),('ngoại động từ','v'),('nội động từ','v'),('động từ','v'),('trợ động từ','v'),('tính từ','adj'),('phó từ','adv'),('giới từ','prep'),('liên từ','conj'),('đại từ','pron'),('thán từ','intj')):
+        if p.startswith(k): return v
+    return ''
+def don_pos(w,p):
+    """'tinh tu+ (mystical) /'mistikel/' -> 'tinh tu'; bien the khac ten thi ghi '(cung) ...'"""
+    p=re.sub(r"\s*/[^/]*/",'',p)
+    def f(m):
+        v=[x.strip() for x in re.findall(r'\(([^()]*)\)',m[0]) if x.strip() and x.strip().replace('_',' ')!=w]
+        return ' (cũng: '+', '.join(v)+')' if v else ''
+    return re.sub(r'\s*\+\s*(?:\([A-Za-z][^()]*\)\s*)+',f,p).strip()
+def bo_khoi_lac(w,ks,ms):
+    """Muc bien the (mystical) bi chep ca nghia cua tu chinh (mystic): khoi khong neu ten w
+    va co tu loai ma nguon kia khong ghi nhan cho w thi bo"""
+    neu=lambda b: '+' in b['pos'] and f'({w})' in b['pos']
+    if not ms or not any(neu(b) for b in ks): return ks
+    co={e['pos'] for e in ms}
+    return [b for b in ks if neu(b) or loai(b['pos']) in co|{'v',''}]
+def sap_khoi(w,ks,tt):
+    """xep cac khoi theo thu tu tu loai cua phan nghia chinh o tren"""
+    tt=list(dict.fromkeys(x.strip('.') for t in tt for x in t.split('/')))
+    r=[]; truoc=99
+    for i,b in enumerate(ks):
+        l=loai(b['pos'])
+        if l or i==0: truoc=tt.index(l) if l in tt else 99
+        r.append((truoc,i,b))
+    return [b for _,_,b in sorted(r,key=lambda x:x[:2])]
 def deu(w,pos):
     """bien the co quy tac cho tu don chua co du lieu bien the"""
     r=[]; y=re.search(r'[^aeiou]y$',w); es=re.search(r'(s|x|z|ch|sh)$',w)
@@ -148,6 +177,7 @@ def main():
             h.append(f'<div class="m"><b>{E(POS_M.get(e["pos"],e["pos"]+"."))}</b> '+E(' · '.join(e.get('senses_vi',[])))+'</div>')
         if ' ' not in w: h+=ds_cum(w)
         than=[b for b in kh if b['nghia'] or b['cum']]
+        than=sap_khoi(w,bo_khoi_lac(w,than,ms),[x['pos'] for x in ss]+[e['pos'] for e in ms])
         if w in xem and w in O:
             g=xem[w]; n=[x for e in M.get(g,[]) for x in e.get('senses_vi',[])] or [x['vi'] for b in P.get(g,([],0))[0] for x in b['nghia'] if x['vi']]
             h.append(f'<div>→ <b>{E(g)}</b>: {E(" · ".join(n[:4]))}</div>' if n else f'<div>→ {E(g)}</div>'); than=[]
@@ -155,7 +185,7 @@ def main():
             if w not in xem: h+=ve_goc(w)
             if ms or ss or theo.get(w): h.append('<div class="h"><b>Đầy đủ</b></div>')
             for b in than:
-                if b['pos']: h.append(f'<div class="p"><b>{E(pos_ngan(b["pos"]))}</b></div>')
+                if b['pos']: h.append(f'<div class="p"><b>{E(pos_ngan(don_pos(w,b["pos"])))}</b></div>')
                 for i,x in enumerate(b['nghia'],1):
                     so=f'{i}. ' if len(b['nghia'])>1 else ''
                     h.append(f'<div class="s">{so}{E(x["vi"])}</div>'+vd_html(x['vd'])); tk['nghia']+=1
